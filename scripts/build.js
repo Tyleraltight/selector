@@ -7,6 +7,7 @@ const distAssets = path.join(dist, "assets");
 
 const editorParts = [
   "core.js",
+  "tweak.js",
   "selection.js",
   "ui.js",
   "export.js",
@@ -18,8 +19,8 @@ const editorPayloadParts = [
     output: `payload-${String(index).padStart(2, "0")}.css`,
     source: path.join("src", file),
   })),
-  { output: "payload-05.css", source: path.join("src", "sharingan.js"), stripHeader: true },
-  { output: "payload-06.css", source: path.join("src", "context.js") },
+  { output: "payload-06.css", source: path.join("src", "sharingan.js"), stripHeader: true },
+  { output: "payload-07.css", source: path.join("src", "context.js") },
 ];
 
 function read(file) {
@@ -69,6 +70,16 @@ function buildEditor() {
   new Function(joined);
   // Flat editor.js for Selector Pro (vendors this file into dist/vendor/core.js).
   fs.writeFileSync(path.join(distAssets, "editor.js"), joined);
+
+  // Generate embedded assets fallback for bundled environments (Next.js App Router / Webpack).
+  const embeddedCode = [
+    '"use strict";',
+    "// Auto-generated embedded assets fallback for bundled environments (Next.js / Webpack)",
+    `exports["editor.js"] = ${JSON.stringify(joined)};`,
+    `exports["editor.css"] = ${JSON.stringify(read(path.join("assets", "editor.css")))};`,
+    "",
+  ].join("\n");
+  fs.writeFileSync(path.join(root, "adapters", "embedded_assets.js"), embeddedCode);
 }
 
 function build() {
